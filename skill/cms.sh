@@ -23,8 +23,15 @@ case "${1:-}" in
     if [ "$code" = "200" ]; then echo "OK 記事管理を読めました。"; else echo "NG 記事管理を読めませんでした（$code）。キーと、キーの権限（コラムの GET と POST）を見てください。"; exit 1; fi
     ;;
   titles)
-    auth | curl -K - -sS --max-time 30 "$API?limit=100&orders=-publishedAt&fields=title,slug,category,tags"
-    echo
+    # 1回に100件までなので、全部読むまで送る。下書きは、キーに「下書きコンテンツの全取得」があるときだけ入る。
+    offset=0
+    while :; do
+      page="$(auth | curl -K - -sS --max-time 30 "$API?limit=100&offset=$offset&fields=title,slug,category,tags")" || exit 1
+      printf '%s\n' "$page"
+      total="$(printf '%s' "$page" | sed -n 's/.*"totalCount"[[:space:]]*:[[:space:]]*\([0-9]*\).*/\1/p')"
+      offset=$((offset + 100))
+      [ -n "$total" ] && [ "$offset" -lt "$total" ] || break
+    done
     ;;
   save)
     json="${2:-}"
@@ -36,10 +43,9 @@ case "${1:-}" in
       --data-binary "@$json" "$API?status=draft")"
     if [ "$code" = "201" ] || [ "$code" = "200" ]; then
       id="$(sed -n 's/.*"id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$out")"
-      title="$(sed -n 's/.*"title"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$json" | head -1)"
-      echo "OK 下書きで保存しました：$title"
+      echo "OK 下書きで保存しました。"
       echo "記事管理で開く：https://$DOMAIN.microcms.io/apis/$ENDPOINT/$id"
-      echo "（開けないときは、記事管理のコラムの一覧から、この題名の下書きを開いてください）"
+      echo "（開けないときは、記事管理のコラムの一覧から、題名で下書きを探してください）"
     else
       echo "NG 保存できませんでした（$code）："
       cat "$out"; echo
