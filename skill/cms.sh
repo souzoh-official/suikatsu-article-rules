@@ -20,7 +20,7 @@ auth() { printf 'header = "X-MICROCMS-API-KEY: %s"\n' "$KEY"; }
 case "${1:-}" in
   check)
     code="$(auth | curl -K - -s -o /dev/null -w '%{http_code}' --max-time 30 "$API?limit=1&fields=id")"
-    if [ "$code" = "200" ]; then echo "OK 記事管理を読めました。"; else echo "NG 記事管理を読めませんでした（$code）。キーと、キーの権限（コラムの GET と POST）を見てください。"; exit 1; fi
+    if [ "$code" = "200" ]; then echo "OK 記事管理を読めました。"; else echo "NG 記事管理を読めませんでした（$code）。キーと、キーの権限（コラムの「GET」「下書きコンテンツの全取得」「POST」）を見てください。"; exit 1; fi
     ;;
   titles)
     # 1回に100件までなので、全部読むまで送る。下書きは、キーに「下書きコンテンツの全取得」があるときだけ入る。

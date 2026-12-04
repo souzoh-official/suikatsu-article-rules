@@ -32,5 +32,5 @@ for f in rules.md SKILL.md cms.sh setup-key.sh install.sh update-rules.sh; do
   mv "$TMP/$f" "$DEST/$f"
 done
 chmod +x "$DEST/cms.sh" "$DEST/setup-key.sh" "$DEST/install.sh" "$DEST/update-rules.sh"
-echo "スキルを入れました。次は、新しい画面を開いてから進めてください。"
+echo "スキルを入れました。次は、新しい会話を開いてから進めてください。"
 grep -m1 '^版：' "$DEST/rules.md"
