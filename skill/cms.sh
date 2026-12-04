@@ -1,0 +1,48 @@
+#!/bin/sh
+# 記事管理（microCMS）とのやり取り。下書きで保存するだけで、公開・書き換え・削除はしない。
+#   sh cms.sh check            キーで記事管理を読めるか
+#   sh cms.sh titles           今ある記事の題名・slug・カテゴリ・タグ
+#   sh cms.sh save 記事.json   下書きで新しく保存する
+set -u
+DOMAIN="8tegz4844d"
+ENDPOINT="column"
+FILE="$HOME/.config/suikatsu-article/microcms-key"
+API="https://$DOMAIN.microcms.io/api/v1/$ENDPOINT"
+
+if [ ! -s "$FILE" ]; then
+  echo "NO_KEY 記事管理の API キーがまだ保存されていません。"
+  exit 3
+fi
+KEY="$(cat "$FILE")"
+
+case "${1:-}" in
+  check)
+    code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 -H "X-MICROCMS-API-KEY: $KEY" "$API?limit=1&fields=id")"
+    if [ "$code" = "200" ]; then echo "OK 記事管理を読めました。"; else echo "NG 記事管理を読めませんでした（$code）。キーと、キーの権限（コラムの GET と POST）を見てください。"; exit 1; fi
+    ;;
+  titles)
+    curl -sS --max-time 30 -H "X-MICROCMS-API-KEY: $KEY" "$API?limit=100&orders=-publishedAt&fields=title,slug,category,tags"
+    echo
+    ;;
+  save)
+    json="${2:-}"
+    [ -s "$json" ] || { echo "保存する記事のファイルがありません：$json"; exit 1; }
+    out="$(mktemp)"
+    # status=draft は外さない。公開は鈴木様が記事管理で押す。
+    code="$(curl -sS -o "$out" -w '%{http_code}' --max-time 60 -X POST \
+      -H "X-MICROCMS-API-KEY: $KEY" -H "Content-Type: application/json" \
+      --data-binary "@$json" "$API?status=draft")"
+    if [ "$code" = "201" ] || [ "$code" = "200" ]; then
+      id="$(sed -n 's/.*"id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$out")"
+      echo "OK 下書きで保存しました。"
+      echo "記事管理で開く：https://$DOMAIN.microcms.io/apis/$ENDPOINT/$id"
+    else
+      echo "NG 保存できませんでした（$code）："
+      cat "$out"; echo
+      rm -f "$out"; exit 1
+    fi
+    rm -f "$out"
+    ;;
+  *)
+    echo "使い方：sh cms.sh check | titles | save 記事.json"; exit 1 ;;
+esac
