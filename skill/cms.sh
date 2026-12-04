@@ -14,14 +14,16 @@ if [ ! -s "$FILE" ]; then
   exit 3
 fi
 KEY="$(cat "$FILE")"
+# キーはコマンドの引数に出さず、curl に標準入力から設定として渡す
+auth() { printf 'header = "X-MICROCMS-API-KEY: %s"\n' "$KEY"; }
 
 case "${1:-}" in
   check)
-    code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 -H "X-MICROCMS-API-KEY: $KEY" "$API?limit=1&fields=id")"
+    code="$(auth | curl -K - -s -o /dev/null -w '%{http_code}' --max-time 30 "$API?limit=1&fields=id")"
     if [ "$code" = "200" ]; then echo "OK 記事管理を読めました。"; else echo "NG 記事管理を読めませんでした（$code）。キーと、キーの権限（コラムの GET と POST）を見てください。"; exit 1; fi
     ;;
   titles)
-    curl -sS --max-time 30 -H "X-MICROCMS-API-KEY: $KEY" "$API?limit=100&orders=-publishedAt&fields=title,slug,category,tags"
+    auth | curl -K - -sS --max-time 30 "$API?limit=100&orders=-publishedAt&fields=title,slug,category,tags"
     echo
     ;;
   save)
@@ -29,8 +31,8 @@ case "${1:-}" in
     [ -s "$json" ] || { echo "保存する記事のファイルがありません：$json"; exit 1; }
     out="$(mktemp)"
     # status=draft は外さない。公開は鈴木様が記事管理で押す。
-    code="$(curl -sS -o "$out" -w '%{http_code}' --max-time 60 -X POST \
-      -H "X-MICROCMS-API-KEY: $KEY" -H "Content-Type: application/json" \
+    code="$(auth | curl -K - -sS -o "$out" -w '%{http_code}' --max-time 60 -X POST \
+      -H "Content-Type: application/json" \
       --data-binary "@$json" "$API?status=draft")"
     if [ "$code" = "201" ] || [ "$code" = "200" ]; then
       id="$(sed -n 's/.*"id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$out")"
