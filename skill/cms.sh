@@ -36,8 +36,10 @@ case "${1:-}" in
       --data-binary "@$json" "$API?status=draft")"
     if [ "$code" = "201" ] || [ "$code" = "200" ]; then
       id="$(sed -n 's/.*"id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$out")"
-      echo "OK 下書きで保存しました。"
+      title="$(sed -n 's/.*"title"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$json" | head -1)"
+      echo "OK 下書きで保存しました：$title"
       echo "記事管理で開く：https://$DOMAIN.microcms.io/apis/$ENDPOINT/$id"
+      echo "（開けないときは、記事管理のコラムの一覧から、この題名の下書きを開いてください）"
     else
       echo "NG 保存できませんでした（$code）："
       cat "$out"; echo
