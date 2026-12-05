@@ -17,6 +17,17 @@ TOKEN="$(cat "$FILE")"
 # トークンはコマンドの引数に出さず、curl に標準入力から渡す
 auth() { printf 'header = "x-pc-token: %s"\n' "$TOKEN"; }
 
+# 送れるのは、今の作業フォルダにある決まった名前の JSON だけ（ほかのファイルを外へ送らないため）
+only_json() { # $1=ファイル名 $2=頭の文字（article_ など）
+  case "$1" in
+    "$2"*.json) ;;
+    *) echo "送れるのは、作業フォルダの $2〜.json だけです：$1"; exit 1 ;;
+  esac
+  case "$1" in */*|*\\*|*..*) echo "フォルダの区切りを含む名前は使えません：$1"; exit 1 ;; esac
+  [ -f "$1" ] && [ ! -L "$1" ] || { echo "ファイルがありません：$1"; exit 1; }
+  head -c 1 "$1" | grep -q '{' || { echo "JSON ではありません：$1"; exit 1; }
+}
+
 send() { # $1=path $2=jsonfile
   out="$(mktemp)"
   code="$(auth | curl -K - -sS -o "$out" -w '%{http_code}' --max-time 120 -X POST \
@@ -35,7 +46,7 @@ case "${1:-}" in
     echo
     ;;
   register|revised)
-    [ -s "${2:-}" ] || { echo "送るファイルがありません：${2:-}"; exit 1; }
+    if [ "$1" = register ]; then only_json "${2:-}" register_; else only_json "${2:-}" revise_; fi
     send "$1" "$2"
     ;;
   error)

@@ -41,8 +41,14 @@ if [ ! -e ".claude/settings.json" ]; then
   "permissions": {
     "allow": [
       "Bash(sh ~/.claude/skills/suikatsu-article/update-rules.sh)",
-      "Bash(sh ~/.claude/skills/suikatsu-article/cms.sh:*)",
-      "Bash(sh ~/.claude/skills/suikatsu-article/agent.sh:*)",
+      "Bash(sh ~/.claude/skills/suikatsu-article/cms.sh titles)",
+      "Bash(sh ~/.claude/skills/suikatsu-article/cms.sh check)",
+      "Bash(sh ~/.claude/skills/suikatsu-article/cms.sh save article_:*)",
+      "Bash(sh ~/.claude/skills/suikatsu-article/agent.sh check)",
+      "Bash(sh ~/.claude/skills/suikatsu-article/agent.sh context)",
+      "Bash(sh ~/.claude/skills/suikatsu-article/agent.sh register register_:*)",
+      "Bash(sh ~/.claude/skills/suikatsu-article/agent.sh revised revise_:*)",
+      "Bash(sh ~/.claude/skills/suikatsu-article/agent.sh error:*)",
       "WebFetch(domain:suikatsu-online.com)"
     ]
   }

@@ -17,6 +17,17 @@ KEY="$(cat "$FILE")"
 # キーはコマンドの引数に出さず、curl に標準入力から設定として渡す
 auth() { printf 'header = "X-MICROCMS-API-KEY: %s"\n' "$KEY"; }
 
+# 送れるのは、今の作業フォルダにある決まった名前の JSON だけ（ほかのファイルを外へ送らないため）
+only_json() { # $1=ファイル名 $2=頭の文字（article_ など）
+  case "$1" in
+    "$2"*.json) ;;
+    *) echo "送れるのは、作業フォルダの $2〜.json だけです：$1"; exit 1 ;;
+  esac
+  case "$1" in */*|*\\*|*..*) echo "フォルダの区切りを含む名前は使えません：$1"; exit 1 ;; esac
+  [ -f "$1" ] && [ ! -L "$1" ] || { echo "ファイルがありません：$1"; exit 1; }
+  head -c 1 "$1" | grep -q '{' || { echo "JSON ではありません：$1"; exit 1; }
+}
+
 case "${1:-}" in
   check)
     code="$(auth | curl -K - -s -o /dev/null -w '%{http_code}' --max-time 30 "$API?limit=1&fields=id")"
@@ -35,7 +46,7 @@ case "${1:-}" in
     ;;
   save)
     json="${2:-}"
-    [ -s "$json" ] || { echo "保存する記事のファイルがありません：$json"; exit 1; }
+    only_json "$json" article_
     out="$(mktemp)"
     # status=draft は外さない。公開は鈴木様が記事管理で押す。
     code="$(auth | curl -K - -sS -o "$out" -w '%{http_code}' --max-time 60 -X POST \
