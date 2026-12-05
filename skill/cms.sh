@@ -44,6 +44,7 @@ case "${1:-}" in
     if [ "$code" = "201" ] || [ "$code" = "200" ]; then
       id="$(sed -n 's/.*"id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$out")"
       echo "OK 下書きで保存しました。"
+      echo "ID：$id"
       echo "記事管理で開く：https://$DOMAIN.microcms.io/apis/$ENDPOINT/$id"
       echo "（開けないときは、記事管理のコラムの一覧から、題名で下書きを探してください）"
     else
